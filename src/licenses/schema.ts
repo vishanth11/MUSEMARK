@@ -1,5 +1,5 @@
 /**
- * License metadata attached to every file LICENSEIT stores.
+ * License metadata attached to every file MUSEMARK stores.
  *
  * Expiry is stored per file rather than per dataset because a dataset is only as
  * compliant as its most restrictive asset. One image whose license lapsed last
@@ -21,7 +21,7 @@ export interface ViolationPolicyConfig {
 }
 
 export interface LicenseMetadata {
-    /** Stable identifier for the license agreement, unique within a LICENSEIT install. */
+    /** Stable identifier for the license agreement, unique within a MUSEMARK install. */
     licenseId: string;
     /** Legal entity or person who holds the rights being granted. */
     rightsHolder: string;

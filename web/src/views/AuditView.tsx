@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ReportedRead, ReadVerdict } from "../../../src/audit/reportGenerator.js";
-import { fetchAuditReport, LICENSEITApiError, type AuditResponse } from "../api/LICENSEITApi.js";
+import { fetchAuditReport, MUSEMARKApiError, type AuditResponse } from "../api/MUSEMARKApi.js";
 import { BusyIndicator, DetailList, ErrorBanner } from "../components/Feedback.js";
 import { CopyButton } from "../components/CopyButton.js";
 import { TrustScoreMeter, VerificationScanner } from "../components/TechVisuals.js";
@@ -187,7 +187,7 @@ export function AuditView({ onNotify }: AuditViewProps) {
             );
         } catch (cause) {
             setError(
-                cause instanceof LICENSEITApiError
+                cause instanceof MUSEMARKApiError
                     ? cause.message
                     : "The audit could not be generated.",
             );

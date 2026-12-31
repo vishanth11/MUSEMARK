@@ -1,9 +1,9 @@
 import { useState } from "react";
 import {
     requestControlledAccess,
-    LICENSEITApiError,
+    MUSEMARKApiError,
     type ControlledAccessSuccess,
-} from "../api/LICENSEITApi.js";
+} from "../api/MUSEMARKApi.js";
 import { BusyIndicator, DetailList, ErrorBanner } from "../components/Feedback.js";
 import { CopyButton } from "../components/CopyButton.js";
 import { VerificationPipeline, VerificationScanner } from "../components/TechVisuals.js";
@@ -109,7 +109,7 @@ export function ReadView({ knownBlobNames, initialBlobName, onNotify }: ReadView
                 }
             }
         } catch (cause) {
-            if (cause instanceof LICENSEITApiError) {
+            if (cause instanceof MUSEMARKApiError) {
                 if (cause.status === 403) {
                     setDeniedReason(cause.message);
                     setDeniedCode(determineReasonCode(cause.message, cause.eventType));

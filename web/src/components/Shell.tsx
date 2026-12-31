@@ -28,7 +28,7 @@ export function Shell({ activeView, onNavigate, children }: ShellProps) {
     const [scrolled, setScrolled] = useState(false);
     const [theme, setTheme] = useState<"light" | "dark">(() => {
         try {
-            return (localStorage.getItem("licenseit-theme") as "light" | "dark") || "light";
+            return (localStorage.getItem("musemark-theme") as "light" | "dark") || "light";
         } catch {
             return "light";
         }
@@ -37,7 +37,7 @@ export function Shell({ activeView, onNavigate, children }: ShellProps) {
     useEffect(() => {
         document.documentElement.setAttribute("data-theme", theme);
         try {
-            localStorage.setItem("licenseit-theme", theme);
+            localStorage.setItem("musemark-theme", theme);
         } catch {
             // localstorage unavailable
         }
@@ -65,7 +65,7 @@ export function Shell({ activeView, onNavigate, children }: ShellProps) {
                     </div>
                     <div className="tech-brand-text">
                         <div className="tech-brand-title">
-                            <span className="tech-brand-name">LICENSEIT</span>
+                            <span className="tech-brand-name">MUSEMARK</span>
                             <span className="tech-brand-tag">INFRASTRUCTURE CONSOLE</span>
                         </div>
                         <span className="tech-brand-sub">LICENSED AI DATA GOVERNANCE // ON-CHAIN PROVENANCE</span>
@@ -73,7 +73,7 @@ export function Shell({ activeView, onNavigate, children }: ShellProps) {
                 </div>
 
                 {/* Central Command Navigation */}
-                <nav className="tech-nav" role="tablist" aria-label="LICENSEIT sections">
+                <nav className="tech-nav" role="tablist" aria-label="MUSEMARK sections">
                     {SHELL_DESTINATIONS.map((dest) => {
                         const selected = dest.id === activeView;
                         return (
@@ -156,7 +156,7 @@ export function Shell({ activeView, onNavigate, children }: ShellProps) {
                             <span className="tech-badge-dot" />
                             NETWORK LIVE
                         </span>
-                        <span className="tech-footer-copy">LICENSEIT Data Security Console v0.1.0-PROD</span>
+                        <span className="tech-footer-copy">MUSEMARK Data Security Console v0.1.0-PROD</span>
                     </div>
                 </div>
             </footer>

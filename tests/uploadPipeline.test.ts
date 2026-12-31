@@ -35,7 +35,7 @@ function createRecordingUploader(): BlobUploader & { calls: string[] } {
 }
 
 function makeWorkspace(): { directory: string; manifestPath: string } {
-    const directory = mkdtempSync(join(tmpdir(), "LICENSEIT-test-"));
+    const directory = mkdtempSync(join(tmpdir(), "MUSEMARK-test-"));
     return { directory, manifestPath: join(directory, "manifest.json") };
 }
 
@@ -99,7 +99,7 @@ test("uploadLicensedFile writes a manifest entry with the merkle root", async ()
 
     const { entry } = await uploadLicensedFile({
         filePath,
-        blobName: "LICENSEIT/sample.txt",
+        blobName: "MUSEMARK/sample.txt",
         license: validLicense(),
         expirationDays: 30,
         rootDirectory: directory,
@@ -108,13 +108,13 @@ test("uploadLicensedFile writes a manifest entry with the merkle root", async ()
         now: NOW,
     });
 
-    assert.deepEqual(uploader.calls, ["LICENSEIT/sample.txt"]);
+    assert.deepEqual(uploader.calls, ["MUSEMARK/sample.txt"]);
     assert.equal(entry.merkleRoot, "0xdeadbeef");
     assert.equal(entry.sizeBytes, "training sample".length);
     assert.equal(entry.uploadedAt, NOW.toISOString());
     assert.equal(entry.blobExpiresAt, "2026-01-31T00:00:00.000Z");
 
-    const stored = findManifestEntry("LICENSEIT/sample.txt", manifestPath);
+    const stored = findManifestEntry("MUSEMARK/sample.txt", manifestPath);
     assert.equal(stored?.license.licenseId, "LIC-001");
 });
 
@@ -127,7 +127,7 @@ test("uploadLicensedFile rejects an invalid license before uploading", async () 
     await assert.rejects(
         uploadLicensedFile({
             filePath,
-            blobName: "LICENSEIT/sample.txt",
+            blobName: "MUSEMARK/sample.txt",
             license: validLicense({ expiresAt: "2025-01-01T00:00:00.000Z" }),
             expirationDays: 30,
             rootDirectory: directory,
@@ -138,12 +138,12 @@ test("uploadLicensedFile rejects an invalid license before uploading", async () 
         LicenseValidationError,
     );
     assert.deepEqual(uploader.calls, []);
-    assert.equal(findManifestEntry("LICENSEIT/sample.txt", manifestPath), undefined);
+    assert.equal(findManifestEntry("MUSEMARK/sample.txt", manifestPath), undefined);
 });
 
 test("uploadLicensedFile refuses a path outside the root directory", async () => {
     const { directory, manifestPath } = makeWorkspace();
-    const outsideDirectory = mkdtempSync(join(tmpdir(), "LICENSEIT-outside-"));
+    const outsideDirectory = mkdtempSync(join(tmpdir(), "MUSEMARK-outside-"));
     const secretPath = join(outsideDirectory, "secret.env");
     writeFileSync(secretPath, "SHELBY_ACCOUNT_PRIVATE_KEY=ed25519-priv-0xabc");
     const uploader = createRecordingUploader();
@@ -151,7 +151,7 @@ test("uploadLicensedFile refuses a path outside the root directory", async () =>
     await assert.rejects(
         uploadLicensedFile({
             filePath: secretPath,
-            blobName: "LICENSEIT/secret.env",
+            blobName: "MUSEMARK/secret.env",
             license: validLicense(),
             expirationDays: 30,
             rootDirectory: directory,

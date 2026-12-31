@@ -3,7 +3,7 @@ import {
     NetworkToDefaultLocationHint,
     ShelbyNodeClient,
 } from "@shelby-protocol/sdk/node";
-import { loadLICENSEITEnv, type LICENSEITEnv } from "../config/env.js";
+import { loadMUSEMARKEnv, type MUSEMARKEnv } from "../config/env.js";
 
 /**
  * Client construction follows the official Node SDK setup at
@@ -12,25 +12,25 @@ import { loadLICENSEITEnv, type LICENSEITEnv } from "../config/env.js";
  * URLs in .env are recorded for operators and for CLI parity, and are passed
  * through here only when they differ from the SDK defaults for the network.
  */
-export interface LICENSEITShelbyContext {
+export interface MUSEMARKShelbyContext {
     client: ShelbyNodeClient;
     signer: Account;
-    env: LICENSEITEnv;
+    env: MUSEMARKEnv;
 }
 
-let cachedContext: LICENSEITShelbyContext | undefined;
+let cachedContext: MUSEMARKShelbyContext | undefined;
 
 /**
  * Returns one shared client and signer for the whole process. A single instance
  * matters because each ShelbyClient lazily builds an erasure coding provider,
  * which is expensive to create per call.
  */
-export function getShelbyContext(): LICENSEITShelbyContext {
+export function getShelbyContext(): MUSEMARKShelbyContext {
     if (cachedContext) {
         return cachedContext;
     }
 
-    const env = loadLICENSEITEnv();
+    const env = loadMUSEMARKEnv();
     if (env.aptosNetwork !== Network.SHELBYNET) {
         throw new Error(
             `APTOS_NETWORK must be '${Network.SHELBYNET}' for this project, got '${env.aptosNetwork}'.`,

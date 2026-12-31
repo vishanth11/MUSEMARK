@@ -1,5 +1,5 @@
 /**
- * Technical Design System Tokens for LICENSEIT
+ * Technical Design System Tokens for MUSEMARK
  * 
  * Signature Aesthetics:
  * - Off-White (#F4F3EE) primary background

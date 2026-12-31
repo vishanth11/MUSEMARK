@@ -3,8 +3,8 @@ import type { ManifestEntry } from "../../../src/licenses/schema.js";
 import {
     fileToBase64,
     uploadLicensedFileRequest,
-    LICENSEITApiError,
-} from "../api/LICENSEITApi.js";
+    MUSEMARKApiError,
+} from "../api/MUSEMARKApi.js";
 import { BusyIndicator, DetailList, ErrorBanner } from "../components/Feedback.js";
 import { CopyButton } from "../components/CopyButton.js";
 import { VerificationScanner } from "../components/TechVisuals.js";
@@ -102,7 +102,7 @@ export function UploadView({ onUploaded, onNotify }: UploadViewProps) {
             onNotify(`Successfully uploaded & registered: ${response.entry.blobName}`);
         } catch (cause) {
             setError(
-                cause instanceof LICENSEITApiError
+                cause instanceof MUSEMARKApiError
                     ? cause.message
                     : "The upload failed before it reached Shelby storage.",
             );

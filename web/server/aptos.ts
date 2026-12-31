@@ -1,12 +1,17 @@
 import {
   Aptos,
   AptosConfig,
-  Network,
   AccountAddress,
   Ed25519PublicKey,
   Ed25519Signature,
   AnyPublicKey,
 } from "@aptos-labs/ts-sdk";
+import {
+  EIP1193DerivedPublicKey,
+  EIP1193PersonalSignature,
+  defaultEthereumAuthenticationFunction,
+} from "@aptos-labs/derived-wallet-ethereum";
+import { aptosNetwork as network } from "../src/aptosNetwork.js";
 import { randomUUID, createHash } from "node:crypto";
 import {
   meta,
@@ -22,13 +27,12 @@ import { parseEnv } from "node:util";
 
 export const address = (s: string) =>
   AccountAddress.fromString(s).toStringLong();
-const network = Network.TESTNET;
 const sdk = new Aptos(new AptosConfig({ network }));
 const envFile = new URL("../../.env", import.meta.url);
 const configured =
-  process.env.LICENSEIT_TESTNET_MODULE ??
+  process.env.MUSEMARK_TESTNET_MODULE ??
   (existsSync(envFile)
-    ? parseEnv(readFileSync(envFile, "utf8")).LICENSEIT_TESTNET_MODULE
+    ? parseEnv(readFileSync(envFile, "utf8")).MUSEMARK_TESTNET_MODULE
     : "");
 const contract =
   configured && /^0x[a-f0-9]{64}$/i.test(configured) ? address(configured) : "";
@@ -41,7 +45,13 @@ const digest = (v: unknown) =>
   createHash("sha256").update(JSON.stringify(v)).digest("hex");
 const challenges = new Map<
   string,
-  { message: string; nonce: string; end: number; wallet: string }
+  {
+    message: string;
+    nonce: string;
+    end: number;
+    wallet: string;
+    origin: string;
+  }
 >();
 export function challenge(
   token: string,
@@ -54,25 +64,62 @@ export function challenge(
   const message =
     "Link Aptos Testnet wallet " +
     address(wallet) +
-    " to LICENSEIT account " +
+    " to MUSEMARK account " +
     user +
     " at " +
     origin +
     " until " +
     new Date(end).toISOString();
-  challenges.set(token, { message, nonce, end, wallet: address(wallet) });
+  challenges.set(token, {
+    message,
+    nonce,
+    end,
+    wallet: address(wallet),
+    origin,
+  });
   return { message, nonce };
 }
-export function consume(token: string, signature: string, publicKey: string) {
+export function consume(
+  token: string,
+  signature: string,
+  publicKey: string,
+  ethereumAddress?: string,
+) {
   const c = challenges.get(token);
   challenges.delete(token);
   ensure(c && c.end > Date.now(), "Challenge expired or already used");
+  const message = new TextEncoder().encode(
+    "APTOS\nmessage: " + c.message + "\nnonce: " + c.nonce,
+  );
+  if (ethereumAddress !== undefined) {
+    ensure(
+      typeof ethereumAddress === "string" &&
+        /^0x[0-9a-fA-F]{40}$/.test(ethereumAddress),
+      "Invalid Ethereum identity",
+    );
+    // Match the official wallet's window.location.host (including port).
+    const key = new EIP1193DerivedPublicKey({
+      domain: new URL(c.origin).host,
+      ethereumAddress: ethereumAddress as `0x${string}`,
+      authenticationFunction: defaultEthereumAuthenticationFunction,
+    });
+    ensure(
+      key.authKey().derivedAddress().toStringLong() === c.wallet,
+      "Derived Aptos address mismatch",
+    );
+    ensure(
+      key.verifySignature({
+        message,
+        signature: new EIP1193PersonalSignature(signature),
+      }),
+      "Invalid Ethereum signature",
+    );
+    return { wallet: c.wallet, keys: null };
+  }
   const key = new Ed25519PublicKey(publicKey);
   ensure(
     key.verifySignature({
-      message: new TextEncoder().encode(
-        "APTOS\nmessage: " + c.message + "\nnonce: " + c.nonce,
-      ),
+      message,
       signature: new Ed25519Signature(signature),
     }),
     "Invalid signature",
@@ -88,8 +135,16 @@ export async function authenticate(
   token: string,
   signature: string,
   publicKey: string,
+  ethereumAddress?: string,
 ) {
-  const { wallet, keys } = consume(token, signature, publicKey);
+  const { wallet, keys } = consume(
+    token,
+    signature,
+    publicKey,
+    ethereumAddress,
+  );
+  // A derivable account need not exist on-chain before the first funded transfer.
+  if (!keys) return wallet;
   const info = await sdk
     .getAccountInfo({ accountAddress: wallet })
     .catch(() => {
@@ -106,7 +161,7 @@ export async function authenticate(
 export async function ready() {
   ensure(
     contract,
-    "Testnet rights module is not configured. Set LICENSEIT_TESTNET_MODULE.",
+    "Testnet rights module is not configured. Set MUSEMARK_TESTNET_MODULE.",
   );
   try {
     ensure((await sdk.getLedgerInfo()).chain_id === 2, "Wrong chain");

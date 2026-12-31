@@ -1,5 +1,12 @@
 import { useWallet } from "@aptos-labs/wallet-adapter-react";
 import { useEffect, useRef, useState } from "react";
+import {
+  EIP1193DerivedPublicKey,
+  EIP1193PersonalSignature,
+} from "@aptos-labs/derived-wallet-ethereum";
+import { Aptos, AptosConfig } from "@aptos-labs/ts-sdk";
+import { aptosNetwork } from "./aptosNetwork";
+const aptos = new Aptos(new AptosConfig({ network: aptosNetwork }));
 type Tx = {
   id: string;
   hash: string;
@@ -75,6 +82,28 @@ export function useIdentity(
   const [notice, set] = useState(""),
     [working, busy] = useState(false);
   const addr = wallet.account?.address.toStringLong() || "";
+  const key = wallet.account?.publicKey;
+  const derived =
+    key && EIP1193DerivedPublicKey.isInstance(key) ? key : undefined;
+  const detected = wallet.wallets
+    .filter((w) => !/^Continue with (Apple|Google)$/i.test(w.name))
+    .sort(
+      (a, b) =>
+        Number(/metamask/i.test(b.name)) - Number(/metamask/i.test(a.name)),
+    );
+  const hasMetaMask = detected.some((w) => /metamask/i.test(w.name));
+  const [balance, setBalance] = useState<number>();
+  async function checkFunds(sender: string) {
+    const amount = await aptos
+      .getAccountAPTAmount({ accountAddress: sender })
+      .catch((e: unknown) => {
+        if (e && typeof e === "object" && "status" in e && e.status === 404)
+          return 0;
+        return undefined;
+      });
+    if (current.current.addr === sender) setBalance(amount);
+    return amount;
+  }
   const match =
     !!chain &&
     wallet.network?.chainId === chain.chainId &&
@@ -84,6 +113,8 @@ export function useIdentity(
   current.current = { addr, verified };
   const prior = useRef(addr);
   useEffect(() => {
+    setBalance(undefined);
+    if (addr && match && derived) void checkFunds(addr);
     set("");
     if (prior.current && prior.current !== addr && user && chain?.verified) {
       void call("disconnect", {})
@@ -124,16 +155,26 @@ export function useIdentity(
       });
       if (current.current.addr !== addr)
         throw Error("Wallet changed. Retry verification.");
-      const signature = signed.signature.toString(),
-        publicKey = wallet.account.publicKey.toString();
-      await call("link", { signature, publicKey });
+      if (derived) {
+        if (!(signed.signature instanceof EIP1193PersonalSignature))
+          throw Error("Unexpected Ethereum signature type");
+        await call("link", {
+          signature: signed.signature.siweSignature,
+          ethereumAddress: derived.ethereumAddress,
+        });
+      } else {
+        await call("link", {
+          signature: signed.signature.toString(),
+          publicKey: wallet.account.publicKey.toString(),
+        });
+      }
       await refresh();
       modal.current?.close();
     } catch (e) {
       set(
         e instanceof Error
           ? e.message
-          : "Signature declined. Use an Ed25519 account.",
+          : "Signature declined. Retry from your connected wallet.",
       );
     } finally {
       busy(false);
@@ -180,19 +221,52 @@ export function useIdentity(
     );
     let hash: string;
     try {
-      hash = (await wallet.signAndSubmitTransaction({ data: op.data })).hash;
+      if (derived) {
+        if ((await checkFunds(op.sender)) === 0)
+          throw Error("Insufficient balance");
+        const transaction = await aptos.transaction.build.simple({
+          sender: op.sender,
+          data: op.data,
+        });
+        const checkSigner = () => {
+          if (
+            !current.current.verified ||
+            current.current.addr !== op.sender ||
+            transaction.rawTransaction.chain_id.chainId !== chain?.chainId
+          )
+            throw Error(
+              "Wallet or Aptos network changed. Reconnect and verify ownership.",
+            );
+        };
+        checkSigner();
+        const { authenticator } = await wallet.signTransaction({
+          transactionOrPayload: transaction,
+        });
+        checkSigner();
+        hash = (
+          await aptos.transaction.submit.simple({
+            transaction,
+            senderAuthenticator: authenticator,
+          })
+        ).hash;
+      } else {
+        hash = (await wallet.signAndSubmitTransaction({ data: op.data })).hash;
+      }
     } catch (e) {
       const rejected = /reject|cancel|declin|4001/i.test(String(e));
       await call("cancel", { op: op.id, rejected }).catch(() => {});
+      if (e instanceof Error && e.message.startsWith("Wallet or Aptos network"))
+        throw e;
       throw Error(
         rejected
           ? "Signature rejected. Resume in Transactions."
           : /gas|insufficient|balance/i.test(String(e))
-            ? "Insufficient Testnet APT for gas. Fund the wallet and retry."
+            ? "Insufficient gas. Fund the Aptos Testnet address shown in Wallet identity, then retry in Transactions."
             : "Signing interrupted. Check Transactions before retrying.",
       );
     }
     await settle(op.id, hash);
+    if (derived) void checkFunds(op.sender);
   }
   function button() {
     return (
@@ -203,7 +277,11 @@ export function useIdentity(
       >
         <i />
         {addr
-          ? short(addr) + " · " + (wallet.network?.name || "Unknown")
+          ? wallet.wallet?.name.replace(" (Ethereum)", "") +
+            " · " +
+            short(addr) +
+            " · " +
+            (wallet.network?.name || "Unknown")
           : "Connect Wallet"}
       </button>
     );
@@ -225,10 +303,39 @@ export function useIdentity(
             <h3>
               {wallet.wallet?.name} · {wallet.network?.name}
             </h3>
+            <small>
+              {derived ? "Derived Aptos X-Chain account" : "Aptos account"}
+            </small>
             <p>{addr}</p>
+            {derived && (
+              <>
+                <small>Ethereum identity</small>
+                <p>{derived.ethereumAddress}</p>
+                {match && (
+                  <p>
+                    {balance === undefined
+                      ? "Balance unavailable"
+                      : (balance / 1e8).toLocaleString(undefined, {
+                          maximumFractionDigits: 8,
+                        }) + " APT"}{" "}
+                    · Gas is paid in Testnet APT.{" "}
+                    <a
+                      className="blue"
+                      href="https://aptos.dev/network/faucet"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Fund the derived Aptos address ↗
+                    </a>
+                  </p>
+                )}
+              </>
+            )}
             {!match ? (
               <p>
-                Unsupported network. Switch to Aptos Testnet in your wallet.
+                {derived
+                  ? "Aptos network mismatch. Disconnect and reconnect to this Testnet app."
+                  : "Unsupported network. Switch to Aptos Testnet in your wallet."}
               </p>
             ) : !user ? (
               <a href="#login" onClick={() => modal.current?.close()}>
@@ -256,7 +363,7 @@ export function useIdentity(
                   )
                 }
               >
-                Copy address
+                Copy Aptos address
               </button>
               <button onClick={() => wallet.disconnect()}>Disconnect</button>
             </div>
@@ -270,36 +377,40 @@ export function useIdentity(
           </>
         ) : (
           <>
-            {wallet.wallets
-              .filter((w) => !/^Continue with (Apple|Google)$/i.test(w.name))
-              .map((w) => (
-                <button
-                  key={w.name}
-                  className="choice"
-                  onClick={() => {
-                    set("Opening " + w.name + "…");
-                    wallet.connect(w.name);
-                  }}
-                >
-                  <img src={w.icon} alt="" />
-                  {w.name} ↗
-                </button>
-              ))}
-            <p>
-              Use an Ed25519 wallet account. Keyless and multisig accounts are
-              not supported for identity verification.
-            </p>
-            <p>
-              Missing your wallet? Install{" "}
-              <a
-                className="blue"
-                href="https://petra.app/"
-                target="_blank"
-                rel="noreferrer"
+            {detected.map((w) => (
+              <button
+                key={w.name}
+                className="choice"
+                onClick={() => {
+                  set("Opening " + w.name + "…");
+                  wallet.connect(w.name);
+                }}
               >
-                Petra ↗
-              </a>{" "}
-              or another AIP-62 wallet, unlock it and reload.
+                <img src={w.icon} alt="" />
+                {w.name} ↗
+              </button>
+            ))}
+            {!hasMetaMask && (
+              <div className="identity">
+                <strong>MetaMask · Not detected</strong>
+                <p>
+                  Open this page in the browser where MetaMask is enabled.
+                  Unlock it, allow access to this site and reload.
+                </p>
+                <a
+                  className="blue"
+                  href="https://metamask.io/download/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Get MetaMask ↗
+                </a>
+              </div>
+            )}
+            <p>
+              MetaMask signs for a derived Aptos Testnet account. No Ethereum
+              transaction or network setup is needed. Petra and other native
+              Ed25519 wallets are optional.
             </p>
           </>
         )}
@@ -329,6 +440,9 @@ export function useIdentity(
         </div>
         {addr && (
           <p>
+            {wallet.wallet?.name} ·{" "}
+            {derived ? "Derived Aptos account" : "Aptos account"} ·{" "}
+            {wallet.network?.name} <br />
             {addr}{" "}
             {match && (
               <a

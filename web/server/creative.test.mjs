@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { Account, Aptos } from "@aptos-labs/ts-sdk";
 import { template } from "../src/rights.ts";
 process.env.NODE_ENV = "test";
-process.env.LICENSEIT_TESTNET_MODULE =
+process.env.MUSEMARK_TESTNET_MODULE =
   Account.generate().accountAddress.toStringLong();
 const { creative } = await import("./creative.ts");
 test("private registration, authorization, requests, immutable receipts and public lookup", async (t) => {
@@ -71,7 +71,7 @@ test("private registration, authorization, requests, immutable receipts and publ
         success: true,
         events: [
           {
-            type: process.env.LICENSEIT_TESTNET_MODULE + "::rights::Recorded",
+            type: process.env.MUSEMARK_TESTNET_MODULE + "::rights::Recorded",
             data: payload,
           },
         ],

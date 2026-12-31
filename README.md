@@ -1,4 +1,4 @@
-# LICENSEIT
+# MUSEMARK
 
 ## Creative rights platform
 
@@ -10,11 +10,11 @@ npm.cmd --prefix web ci
 npm.cmd --prefix web run dev
 ```
 
-Open the Vite URL printed in the terminal (normally http://localhost:5173). The API defaults to loopback port 8787. Run only one API process per database. Keep the development servers private.
+Open the Vite URL printed in the terminal (normally http://localhost:5174). The API defaults to loopback port 8787. Run only one API process per database. Keep the development servers private.
 
 ### InnovArt walkthrough
 
-Complete [Aptos Testnet setup](APTOS.md) before this walkthrough. Connect a funded Ed25519 wallet and sign the account challenge in each browser profile. Use different wallets. Without the module, browsing and account setup remain available and blockchain writes are blocked.
+Complete [Aptos Testnet setup](APTOS.md) before this walkthrough. Connect MetaMask through Aptos X-Chain Accounts or a native Aptos Ed25519 wallet and sign the account challenge in each browser profile. Use different wallets. Without the module, browsing and account setup remain available and blockchain writes are blocked.
 
 1. Choose Register artwork and create a local creator account. Upload a JPEG, PNG or WebP up to 8 MiB and 32 megapixels. Only the re-encoded preview is served publicly.
 2. From the Passport, open License Studio. Select an initial template, set commercial use to Request, prohibit AI training and publish. Copy the verification link.
@@ -33,7 +33,7 @@ npm.cmd test
 npm.cmd run typecheck
 npm.cmd --prefix web run build
 Set-Location web
-node --import tsx --test server/creative.test.mjs
+npm.cmd test
 ```
 
 ## Original training-data CLI and audit infrastructure
@@ -48,9 +48,9 @@ Everything here runs against live Shelbynet. There is no demo mode, no mock stor
 
 There are three operations, and they happen in this order.
 
-1. **Upload.** You give LICENSEIT a file and a license. It validates the license first, uploads the bytes to Shelby, and records the blob's merkle root next to the license in a local manifest.
-2. **Read.** Training code asks LICENSEIT for a blob, declaring who is reading and for which run. LICENSEIT checks the license *before* downloading, verifies the served bytes against the root from upload, writes a receipt to Aptos, and only then hands back the content.
-3. **Audit.** You ask for a report on a training run. LICENSEIT reads the receipts back off chain, judges each one against the license as it stood at that read's timestamp, and writes a Markdown report an auditor can verify line by line.
+1. **Upload.** You give MUSEMARK a file and a license. It validates the license first, uploads the bytes to Shelby, and records the blob's merkle root next to the license in a local manifest.
+2. **Read.** Training code asks MUSEMARK for a blob, declaring who is reading and for which run. MUSEMARK checks the license *before* downloading, verifies the served bytes against the root from upload, writes a receipt to Aptos, and only then hands back the content.
+3. **Audit.** You ask for a report on a training run. MUSEMARK reads the receipts back off chain, judges each one against the license as it stood at that read's timestamp, and writes a Markdown report an auditor can verify line by line.
 
 The rest of this README walks through each step as you would actually run it.
 
@@ -143,11 +143,11 @@ shelby account balance
 git status --ignored
 ```
 
-Types clean, tests green, balances nonzero, and `.env` listed under ignored rather than tracked files. You are ready to use LICENSEIT.
+Types clean, tests green, balances nonzero, and `.env` listed under ignored rather than tracked files. You are ready to use MUSEMARK.
 
 ---
 
-## Part 2: Using LICENSEIT from the command line
+## Part 2: Using MUSEMARK from the command line
 
 ### Uploading a licensed file
 
@@ -171,7 +171,7 @@ Upload one file:
 npm run upload:file -- \
   --file samples/example-dataset.txt \
   --license samples/example.license.json \
-  --blob-name LICENSEIT/example-dataset.txt \
+  --blob-name MUSEMARK/example-dataset.txt \
   --days 7
 ```
 
@@ -180,7 +180,7 @@ You will see the blob name, its merkle root, the license summary, and when the b
 Upload a whole directory, with a JSON object mapping each file name to its license:
 
 ```
-npm run upload:dataset -- --dir samples --licenses samples/licenses.json --prefix LICENSEIT/ --days 7
+npm run upload:dataset -- --dir samples --licenses samples/licenses.json --prefix MUSEMARK/ --days 7
 ```
 
 `--days` is how long Shelby stores the blob, which is a separate question from how long the license permits use. A dataset upload validates *every* license before the first network call and aborts the whole batch if any file is unlicensed, expired, or missing. A half-uploaded dataset is worse than none, because a training run against it looks complete while quietly missing assets.
@@ -197,7 +197,7 @@ Every successful upload appends to `data/manifest.json`:
 
 ```json
 {
-  "blobName": "LICENSEIT/example-dataset.txt",
+  "blobName": "MUSEMARK/example-dataset.txt",
   "merkleRoot": "0x329a2fec6d645d1a85e9a47a5f2e8e94fb3fc7bfec207f2aa868ddb7e4580947",
   "license": { "licenseId": "LIC-EXAMPLE-001", "permittedUse": "training", "...": "..." },
   "uploadedAt": "2026-08-16T19:56:59.157Z",
@@ -216,7 +216,7 @@ The `merkleRoot` is what Shelby computed from the file's commitments, and it mat
 
 ```
 npm run read:blob -- \
-  --blob-name LICENSEIT/example-dataset.txt \
+  --blob-name MUSEMARK/example-dataset.txt \
   --reader trainer-1 \
   --run run-final \
   --use training
@@ -225,7 +225,7 @@ npm run read:blob -- \
 Output from an actual run:
 
 ```
-Read LICENSEIT/example-dataset.txt (99 bytes)
+Read MUSEMARK/example-dataset.txt (99 bytes)
   served by account: 0x95a9e0179f40d0cea2642fe26786fe67fa16d21edbff267746262fdfb06c9be8
   merkle root: 0x329a2fec6d645d1a85e9a47a5f2e8e94fb3fc7bfec207f2aa868ddb7e4580947
   matches upload root: true
@@ -241,14 +241,14 @@ Read LICENSEIT/example-dataset.txt (99 bytes)
 Try declaring a use the license does not permit:
 
 ```
-npm run read:blob -- --blob-name LICENSEIT/example-dataset.txt --reader trainer-1 --run run-final --use inference
+npm run read:blob -- --blob-name MUSEMARK/example-dataset.txt --reader trainer-1 --run run-final --use inference
 ```
 
 ```
 License LIC-EXAMPLE-001 permits training, not inference.
 ```
 
-That refusal happens *before* the download. Checking first means an unauthorized read never fetches the bytes, so there is nothing to leak. Reads are also refused for any blob with no manifest entry, because an asset whose license is unknown is not an asset LICENSEIT will serve.
+That refusal happens *before* the download. Checking first means an unauthorized read never fetches the bytes, so there is nothing to leak. Reads are also refused for any blob with no manifest entry, because an asset whose license is unknown is not an asset MUSEMARK will serve.
 
 All reads go through one function, `readLicensedBlob` in `src/read/receiptMiddleware.ts`. It is the only code in the project that downloads from Shelby, so training code has no path around the license check.
 
@@ -296,7 +296,7 @@ Audit report for training run run-final
   verdict: COMPLIANT
   reads logged on chain: 1 (1 compliant, 1 distinct blobs)
 
-  OK   LICENSEIT/example-dataset.txt
+  OK   MUSEMARK/example-dataset.txt
        read at 2026-08-16T19:57:50.270Z by 0x95a9e017...
        license LIC-EXAMPLE-001 (Example Archive Ltd, training, expires 2027-01-01T00:00:00.000Z)
        txn 0xfaa3f66987cc206f7cd2b7f4fc90d5523de78c88afb5441fe91e3925aba338ef
@@ -319,32 +319,15 @@ A run with **no** logged reads is reported as not compliant, because an empty au
 
 Reads are matched to licenses by merkle root, not by blob name. The hash identifies the exact bytes served, whereas a name could later be pointed at different content.
 
-One implementation note: the Shelbynet indexer's GraphQL schema exposes no `events` root field, confirmed by introspecting `query_root`, so the usual indexer event query is unavailable on this network. `src/audit/chainQuery.ts` uses the fullnode's account transactions endpoint instead, which returns each transaction with its events inline. That scopes the audit to the logging account's own transactions, which is correct for LICENSEIT, where one operator account writes every receipt. A malformed event is skipped rather than thrown on, because one unparseable transaction must not make an entire audit unavailable.
+One implementation note: the Shelbynet indexer's GraphQL schema exposes no `events` root field, confirmed by introspecting `query_root`, so the usual indexer event query is unavailable on this network. `src/audit/chainQuery.ts` uses the fullnode's account transactions endpoint instead, which returns each transaction with its events inline. That scopes the audit to the logging account's own transactions, which is correct for MUSEMARK, where one operator account writes every receipt. A malformed event is skipped rather than thrown on, because one unparseable transaction must not make an entire audit unavailable.
 
 ---
 
 ## Part 3: Using the website
 
-`web/` is a Material Design 3 site over the exact same functions the CLI uses.
+Open [MUSEMARK](http://localhost:5174) in the Chrome profile with MetaMask enabled. Select **Connect Wallet → MetaMask (Ethereum)**. The application displays a derived Aptos address and uses it for registration, publishing and license decisions. You can also use Petra or another compatible Aptos wallet. The [wallet guide](APTOS.md) covers account linking, gas, funding and troubleshooting.
 
-```
-cd web
-npm install
-npm run dev
-```
-
-That starts two processes: the API on `http://localhost:8787` and the UI on `http://localhost:5173`. Open the UI and you get three destinations matching the three operations.
-
-- **Upload** takes a file and its license fields, and shows you the blob name, merkle root, and size that came back from Shelby.
-- **Read** takes a blob name, reader ID, run ID, and declared use, then shows the receipt with a link to the transaction on the Aptos explorer.
-- **Audit** takes a run ID and shows the verdict with every logged read.
-
-The API in `web/server/index.ts` holds no business logic. Uploads call `uploadLicensedFile`, reads call `readLicensedBlob`, audits call `generateAuditReport`. The license rules and receipt handling are the ones already covered by tests, not a second implementation that could drift. The server exists for exactly one reason: the signing key must stay in a Node process. Signing in a browser would ship the key to every visitor, so the browser sends a request and the server does anything that costs money or touches the key.
-
-A refused read shows up as a normal result rather than an error, because a refused read is the system working correctly. A license permitting `evaluation` will decline a `training` read and tell you why, using the reason the middleware produced.
-
-Theme values all come from `web/src/theme/m3Tokens.ts`, one generated stylesheet of M3 tokens. Both the Material components and the layout CSS read those tokens, so there is no second palette to keep in sync and no raw hex anywhere else. Uploads are capped at 1 MB and the two routes that spend tokens are rate limited, because anyone who can reach the port can otherwise spend your balance. Build the production bundle with `npm run build`, which type checks first and fails on any type error.
-
+Keep the same host and port because the derived account depends on both. Use the Testnet faucet to fund that Aptos address. No ETH or custom EVM network is needed. The interface runs on port 5174 and proxies the API to loopback port 8787 by default. Configure the deployed rights package with MUSEMARK_TESTNET_MODULE in the repository root .env. Build with npm run build inside web.
 ---
 
 ## Troubleshooting

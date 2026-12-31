@@ -1,8 +1,8 @@
 {
-    "name": "LICENSEIT",
+    "name": "MUSEMARK",
     "version": "0.1.0",
     "private": true,
-    "description": "LICENSEIT: licensed training data on Shelby with per-asset consent receipts",
+    "description": "MUSEMARK: licensed training data on Shelby with per-asset consent receipts",
     "type": "module",
     "engines": {
         "node": ">=22"

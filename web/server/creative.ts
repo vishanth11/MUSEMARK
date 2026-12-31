@@ -101,7 +101,7 @@ if (!read().works.length) {
       category: i % 3 ? "Abstract" : "Landscape",
       created: now().slice(0, 10),
       description:
-        "A generative screen print from the LICENSEIT sample collection.",
+        "A generative screen print from the MUSEMARK sample collection.",
       tags: "print, generative",
       disclosure: "AI-assisted",
       details: "Code-generated demonstration",
@@ -218,7 +218,15 @@ creative.use(async (req, res) => {
             .map((o) => o.work + "/" + o.version),
         },
         artists: s.artists,
-        works: s.works,
+        works: s.works.map((w) =>
+          w.demo
+            ? {
+                ...w,
+                description:
+                  "A generative screen print from the MUSEMARK sample collection.",
+              }
+            : w,
+        ),
         me,
         shelby: enabled,
         grants: s.grants.filter(
@@ -298,6 +306,7 @@ creative.use(async (req, res) => {
           token,
           b.signature,
           b.publicKey,
+          b.ethereumAddress,
         );
         s = read();
         const current = s.users.find((u) => u.id === me)!;

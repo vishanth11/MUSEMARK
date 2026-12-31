@@ -99,7 +99,7 @@ export interface AuditResponse {
     explorerUrls: Record<string, string>;
 }
 
-export class LICENSEITApiError extends Error {
+export class MUSEMARKApiError extends Error {
     readonly status: number;
     readonly violation?: ViolationEvent;
     readonly accountStatus?: AccountStatus;
@@ -117,7 +117,7 @@ export class LICENSEITApiError extends Error {
         } = {},
     ) {
         super(message);
-        this.name = "LICENSEITApiError";
+        this.name = "MUSEMARKApiError";
         this.status = status;
         this.violation = context.violation;
         this.accountStatus = context.accountStatus;
@@ -131,14 +131,14 @@ async function parseResponse<T>(response: Response): Promise<T> {
     try {
         payload = await response.json();
     } catch {
-        throw new LICENSEITApiError(response.status, "The API returned a response that was not JSON.");
+        throw new MUSEMARKApiError(response.status, "The API returned a response that was not JSON.");
     }
     if (!response.ok) {
         const record = (typeof payload === "object" && payload !== null ? payload : {}) as Record<string, unknown>;
         const message =
             record.error ? String(record.error) : (record.reason ? String(record.reason) : `The request failed with status ${response.status}.`);
 
-        throw new LICENSEITApiError(response.status, message, {
+        throw new MUSEMARKApiError(response.status, message, {
             violation: record.violation as ViolationEvent | undefined,
             accountStatus: record.accountStatus as AccountStatus | undefined,
             violationCount: typeof record.violationCount === "number" ? record.violationCount : undefined,

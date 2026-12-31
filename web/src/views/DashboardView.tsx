@@ -4,8 +4,8 @@ import {
     resetAccounts,
     updateAccountStatus,
     type DashboardResponse,
-    LICENSEITApiError,
-} from "../api/LICENSEITApi.js";
+    MUSEMARKApiError,
+} from "../api/MUSEMARKApi.js";
 import { BusyIndicator, ErrorBanner } from "../components/Feedback.js";
 import { VerificationScanner } from "../components/TechVisuals.js";
 import type { AccountStatus } from "../../../src/access/types.js";
@@ -28,7 +28,7 @@ export function DashboardView({ onNavigateToRead, onNotify }: DashboardViewProps
             const res = await fetchDashboard();
             setData(res);
         } catch (err) {
-            setError(err instanceof LICENSEITApiError ? err.message : "Failed to load dashboard data");
+            setError(err instanceof MUSEMARKApiError ? err.message : "Failed to load dashboard data");
         } finally {
             setLoading(false);
         }
@@ -85,7 +85,7 @@ export function DashboardView({ onNavigateToRead, onNotify }: DashboardViewProps
                 </div>
                 <div className="tech-hero-headline">
                     <h1 className="tech-page-title">
-                        LICENSEIT
+                        MUSEMARK
                     </h1>
                     <span className="tech-hero-tag">Licensed AI Data Governance Infrastructure</span>
                 </div>

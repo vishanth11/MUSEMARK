@@ -503,7 +503,7 @@ export function App() {
             </>
           )}
           <button className="btn">
-            {profile ? "Save" : join ? "Join LICENSEIT" : "Sign in"}
+            {profile ? "Save" : join ? "Join MUSEMARK" : "Sign in"}
           </button>
           {profile ? (
             <button
@@ -582,7 +582,7 @@ export function App() {
             "",
             <>
               <i />
-              LICENSEIT
+              MUSEMARK
             </>,
             "logo",
           )}
@@ -628,7 +628,7 @@ export function App() {
       </main>
       <footer>
         <nav>
-          LICENSEIT © · Your art. Your rights. Your rules.
+          MUSEMARK © · Your art. Your rights. Your rules.
           {link("guide", "Guide & terms")}
           {link("verify", "Verify")}
           {link("register", "Register artwork ↗")}
