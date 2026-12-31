@@ -16,10 +16,17 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
+        "@aptos-labs/ts-sdk": "^8.1.0",
+        "@aptos-labs/wallet-adapter-react": "^10.0.1",
+        "@fontsource/dm-sans": "^6.0.2",
+        "@fontsource/instrument-serif": "^6.0.1",
         "@material/web": "^2.5.0",
         "express": "^5.2.1",
+        "qrcode.react": "^4.2.0",
         "react": "^19.2.0",
-        "react-dom": "^19.2.0"
+        "react-dom": "^19.2.0",
+        "sharp": "^0.35.6",
+        "zod": "^4.6.7"
     },
     "devDependencies": {
         "@types/express": "^5.0.0",

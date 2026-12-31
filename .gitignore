@@ -6,3 +6,4 @@ data/manifest.json
 downloads/
 reports/*
 !reports/.gitkeep
+data/creative.sqlite*

@@ -205,7 +205,9 @@ function explorerTransactionUrl(transactionHash: string): string {
     return EXPLORER_TRANSACTION_BASE.replace("{hash}", transactionHash);
 }
 
+import {creative} from './creative.js';
 const app = express();
+app.use('/api/studio',creative);
 app.use(express.json({ limit: "2mb" }));
 
 app.post("/api/upload", async (request, response) => {
@@ -418,6 +420,6 @@ app.get("/api/audit", async (request, response) => {
 });
 
 const port = Number(process.env.LICENSEIT_API_PORT ?? DEFAULT_PORT);
-app.listen(port, () => {
+app.listen(port,"127.0.0.1", () => {
     console.log(`LICENSEIT API listening on http://localhost:${port}`);
 });

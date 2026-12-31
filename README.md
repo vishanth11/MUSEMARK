@@ -1,5 +1,43 @@
 # LICENSEIT
 
+## Creative rights platform
+
+Use Node 24 LTS or newer with npm. From the repository root in PowerShell run
+
+```powershell
+npm.cmd ci
+npm.cmd --prefix web ci
+npm.cmd --prefix web run dev
+```
+
+Open the Vite URL printed in the terminal (normally http://localhost:5173). The API defaults to loopback port 8787. Run only one API process per database. Keep the development servers private.
+
+### InnovArt walkthrough
+
+Complete [Aptos Testnet setup](APTOS.md) before this walkthrough. Connect a funded Ed25519 wallet and sign the account challenge in each browser profile. Use different wallets. Without the module, browsing and account setup remain available and blockchain writes are blocked.
+
+1. Choose Register artwork and create a local creator account. Upload a JPEG, PNG or WebP up to 8 MiB and 32 megapixels. Only the re-encoded preview is served publicly.
+2. From the Passport, open License Studio. Select an initial template, set commercial use to Request, prohibit AI training and publish. Copy the verification link.
+3. In a separate browser profile create a second account. Find the work in Explore, select commercial use, review and accept the terms and request permission. Sample prints are clearly marked and cannot issue licenses.
+4. In the creator session open Studio and the pending queue. Approve the request. In the second session reopen Wallet, try the permission checker and open the receipt verification link.
+5. Publish a new version and compare the prior receipt. Use Verify to compare the original locally. Register another image with the first work as its declared parent.
+
+The local SQLite file in `data/creative.sqlite` contains accounts, private originals, previews and licensing history. Protect this file and its backups. Sessions expire after one day or a server restart. This is a single-process demonstration. Email verification, password recovery, production abuse controls and payment settlement are outside its scope.
+
+For optional Shelby storage, set `$env:CREATIVE_SHELBY='1'` and configure the existing Shelby service before starting. This can spend network funds. Shelby receives a public preview manifest containing the re-encoded JPEG, artwork ID and original and preview digests before wallet approval. Originals stay private. The Passport can query object metadata and compare its commitment. An Aptos record does not establish authorship.
+
+### Checks
+
+```powershell
+npm.cmd test
+npm.cmd run typecheck
+npm.cmd --prefix web run build
+Set-Location web
+node --import tsx --test server/creative.test.mjs
+```
+
+## Original training-data CLI and audit infrastructure
+
 This project stores training data on Shelby with a license attached to every file, captures a cryptographic receipt each time a file is served, logs that receipt on Aptos, and generates an audit report for any training run. The point is to be able to prove, after the fact, that every file a model trained on was lawfully acquired and covered by a valid license at the moment it was read.
 
 Shelby is a verifiable object storage protocol, so a read can be checked rather than trusted. That property is what makes any of this possible. Ordinary storage records nothing about rights, so a compliance claim about a dataset is unfalsifiable. Attaching license terms per file and logging each read against those terms turns compliance into something you can query.
